@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بوت ربح الإعلانات</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #121212; color: #fff; text-align: center; padding: 20px; margin: 0; }
+    .card { background: #1e1e1e; border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+    .balance { font-size: 36px; font-weight: bold; color: #00e676; margin: 10px 0; }
+    .btn { background: #2979ff; color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    .btn:disabled { background: #555; cursor: not-allowed; }
+    .btn-bonus { background: #ff9100; color: #000; display: none; }
+    .btn-withdraw { background: #00c853; }
+    input, select { width: 92%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; font-size: 15px; }
+    .info { font-size: 13px; color: #aaa; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div>رصيدك الحالي</div>
+    <div class="balance">$<span id="balance">0.0000</span></div>
+    <div class="info">الإعلانات المشاهدة: <span id="adsCount">0</span> / 7 للمكافأة</div>
+  </div>
+
+  <div class="card">
+    <button id="watchBtn" class="btn" onclick="watchAd()">📺 شاهد إعلان (+0.0005$)</button>
+    <button id="bonusBtn" class="btn btn-bonus" onclick="watchBonus()">🎁 مكافأة 3 إعلانات (15ث) = +0.01$</button>
+    <div id="status" class="info">اضغط لبدء المشاهدة</div>
+  </div>
+
+  <div class="card">
+    <h3>سحب الأرباح</h3>
+    <div class="info">الحد الأدنى للسحب: 0.59$ (رسوم الشبكة: 0.29$)</div>
+    <select id="method">
+      <option value="Binance ID">Binance Pay (ID)</option>
+      <option value="Payeer">محفظة بايير (Payeer)</option>
+      <option value="USDT BEP20">USDT (BEP20)</option>
+    </select>
+    <input type="text" id="wallet" placeholder="أدخل رقم المحفظة أو ID هنا">
+    <button class="btn btn-withdraw" onclick="withdraw()">💸 طلب سحب (0.59$)</button>
+  </div>
+
+  <script>
+    let balance = parseFloat(localStorage.getItem('bal')) || 0;
+    let adsCount = parseInt(localStorage.getItem('ads')) || 0;
+    let bonusClaimed = localStorage.getItem('bonus') === 'true';
+
+    function updateUI() {
+      document.getElementById('balance').innerText = balance.toFixed(4);
+      document.getElementById('adsCount').innerText = adsCount;
+      if (adsCount >= 7 && !bonusClaimed) {
+        document.getElementById('bonusBtn').style.display = 'block';
+      } else {
+        document.getElementById('bonusBtn').style.display = 'none';
+      }
+      localStorage.setItem('bal', balance);
+      localStorage.setItem('ads', adsCount);
+      localStorage.setItem('bonus', bonusClaimed);
+    }
+
+    function watchAd() {
+      const btn = document.getElementById('watchBtn');
+      const status = document.getElementById('status');
+      btn.disabled = true;
+      let sec = 5;
+      status.innerText = `جاري عرض الإعلان... انتظر ${sec} ثوانٍ`;
+      let timer = setInterval(() => {
+        sec--;
+        status.innerText = `جاري عرض الإعلان... انتظر ${sec} ثوانٍ`;
+        if (sec <= 0) {
+          clearInterval(timer);
+          balance += 0.0005;
+          if (!bonusClaimed) adsCount++;
+          btn.disabled = false;
+          status.innerText = "تمت إضافة 0.0005$ لرصيدك!";
+          updateUI();
+        }
+      }, 1000);
+    }
+
+    function watchBonus() {
+      const btn = document.getElementById('bonusBtn');
+      const status = document.getElementById('status');
+      btn.disabled = true;
+      let sec = 45;
+      status.innerText = `جاري عرض 3 إعلانات متتالية... (${sec} ثانية)`;
+      let timer = setInterval(() => {
+        sec--;
+        status.innerText = `جاري عرض 3 إعلانات متتالية... (${sec} ثانية)`;
+        if (sec <= 0) {
+          clearInterval(timer);
+          balance += 0.01;
+          bonusClaimed = true;
+          btn.disabled = false;
+          status.innerText = "مبروك! حصلت على مكافأة 0.01$ لمرة واحدة";
+          updateUI();
+        }
+      }, 1000);
+    }
+
+    function withdraw() {
+      const wallet = document.getElementById('wallet').value.trim();
+      const method = document.getElementById('method').value;
+      if (balance < 0.59) {
+        alert("عذراً، الحد الأدنى للسحب هو 0.59$");
+        return;
+      }
+      if (!wallet) {
+        alert("يرجى إدخال عنوان المحفظة أولاً");
+        return;
+      }
+      balance -= 0.59;
+      updateUI();
+      alert(`تم إرسال طلب سحب 0.59$ (سيصلك 0.30$ بعد خصم الرسوم 0.29$) إلى ${method}: ${wallet}`);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
