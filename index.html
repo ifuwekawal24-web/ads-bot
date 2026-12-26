@@ -3,34 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>شاهد واربح</title>
+    <title>عجلة الحظ والربح</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://sad.adsgram.ai/js/sad.min.js"></script> <style>
-        body { font-family: sans-serif; text-align: center; background: #1c1c1e; color: white; padding-top: 60px; }
-        button { background: #28a745; color: white; border: none; padding: 16px 32px; font-size: 18px; border-radius: 12px; cursor: pointer; }
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #141416; color: white; padding-top: 20px; margin: 0; }
+        .balance-box { background: #242428; display: inline-block; padding: 10px 25px; border-radius: 20px; font-size: 18px; margin-bottom: 15px; border: 1px solid #3a3a40; }
+        .wheel-container { position: relative; width: 280px; height: 280px; margin: 15px auto; }
+        .pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 25px solid #ffd700; z-index: 10; }
+        .wheel {
+            width: 100%; height: 100%; border-radius: 50%; border: 6px solid #fff; box-sizing: border-box;
+            background: conic-gradient(#e74c3c 0deg 90deg, #2ecc71 90deg 180deg, #ffffff 180deg 270deg, #f39c12 270deg 360deg);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            position: relative;
+        }
+        .label { position: absolute; font-weight: bold; font-size: 16px; }
+        .l1 { top: 45px; right: 45px; color: white; }
+        .l2 { bottom: 45px; right: 45px; color: white; }
+        .l3 { bottom: 45px; left: 45px; color: #141416; }
+        .l4 { top: 45px; left: 45px; color: white; }
+        button { background: #28a745; color: white; border: none; padding: 15px 30px; font-size: 18px; border-radius: 12px; cursor: pointer; margin-top: 15px; font-weight: bold; }
         button:disabled { background: #555; }
     </style>
 </head>
 <body>
-    <h2>شاهد الإعلان ليكتمل العداد 100%</h2>
-    <p id="status">اضغط على الزر بالأسفل لبدء الإعلان</p>
-    <button id="adBtn" onclick="watchAd()">مشاهدة الإعلان 🎬</button>
+    <div class="balance-box">رصيدك: <span id="bal">0.000</span> $</div>
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel">
+            <div class="label l1">0.001$</div>
+            <div class="label l2">0.005$</div>
+            <div class="label l3">0.002$</div>
+            <div class="label l4">0.010$</div>
+        </div>
+    </div>
+    <p id="status">شاهد إعلاناً لتدوير العجلة وربح الجائزة</p>
+    <button id="spinBtn" onclick="watchAndSpin()">شاهد الإعلان وأدر العجلة 🎡</button>
 
     <script>
         window.Telegram.WebApp.expand();
         const AdController = window.Adsgram.init({ blockId: "68207" });
+        let balance = parseFloat(localStorage.getItem('user_bal') || '0');
+        let currentDeg = 0;
+        document.getElementById('bal').innerText = balance.toFixed(3);
 
-        function watchAd() {
-            const btn = document.getElementById('adBtn');
+        const prizes = [
+            { name: "الأحمر", amount: 0.001, deg: 315 },
+            { name: "الأخضر", amount: 0.005, deg: 225 },
+            { name: "الأبيض", amount: 0.002, deg: 135 },
+            { name: "البرتقالي", amount: 0.010, deg: 45 }
+        ];
+
+        function spinWheel() {
+            const win = prizes[Math.floor(Math.random() * prizes.length)];
+            currentDeg += 1440 + (win.deg - (currentDeg % 360));
+            document.getElementById('wheel').style.transform = `rotate(${currentDeg}deg)`;
+
+            setTimeout(() => {
+                balance += win.amount;
+                localStorage.setItem('user_bal', balance.toFixed(3));
+                document.getElementById('bal').innerText = balance.toFixed(3);
+                document.getElementById('status').innerText = `🎉 مبروك! وقفت على ${win.name} وربحت ${win.amount}$`;
+                document.getElementById('spinBtn').disabled = false;
+            }, 4100);
+        }
+
+        function watchAndSpin() {
+            const btn = document.getElementById('spinBtn');
             const status = document.getElementById('status');
             btn.disabled = true;
             status.innerText = "جاري تحميل الإعلان...";
 
             AdController.show().then(() => {
-                status.innerText = "✅ اكتمل الإعلان بنجاح!";
-                btn.disabled = false;
-            }).catch((result) => {
-                status.innerText = "❌ لم يكتمل الإعلان أو لا يتوفر إعلان حالياً.";
+                status.innerText = "جاري تدوير العجلة...";
+                spinWheel();
+            }).catch(() => {
+                status.innerText = "❌ لم يكتمل الإعلان (جرّب تدوير تجريبي بالأسفل)";
                 btn.disabled = false;
             });
         }
